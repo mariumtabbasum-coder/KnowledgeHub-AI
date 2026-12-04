@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}
+{% block styles %}<link href="{{ url_for('static', filename='css/actions.css', v='20261204c') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="page-head"><h1>AI Action Center</h1><p>Turn your knowledge into useful outputs.</p></div>
+<div class="tools-grid" id="toolsGrid"></div>
+<section class="tool-workspace d-none" id="toolWorkspace">
+  <div class="tool-ws-head">
+    <div class="d-flex align-items-center gap-3"><span class="tool-ws-icon" id="wsToolIcon"><i class="bi bi-card-text"></i></span><div><h2 id="wsToolTitle">Tool</h2><p id="wsToolDesc"></p></div></div>
+    <button type="button" class="btn btn-ghost btn-sm" id="closeToolWsBtn"><i class="bi bi-x-lg me-1"></i>Close</button>
+  </div>
+  <div class="tool-ws-body">
+    <div class="tool-controls" id="toolControls"></div>
+    <div class="tool-output-panel">
+      <div class="tool-output-head"><span>Generated Output</span><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-ghost btn-sm" id="copyOutputBtn">Copy</button><button type="button" class="btn btn-ghost btn-sm" id="saveStudyToolBtn">Save to Study Tools</button><button type="button" class="btn btn-brand btn-sm" id="saveOutputNoteBtn">Save as Note</button></div></div>
+      <div class="tool-output-box" id="toolOutputBox"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/actions.js', v='20261204c') }}"></script>{% endblock %}

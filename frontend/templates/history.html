@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}
+{% block styles %}<link href="{{ url_for('static', filename='css/history.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="hist-header">
+  <div><h1>History</h1><p>Revisit your previous work and AI activity.</p></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <input type="text" id="histSearch" class="form-control form-control-sm" placeholder="Search activity…">
+    <input type="date" id="histDate" class="form-control form-control-sm">
+    <button class="btn btn-ghost btn-sm text-danger" id="clearHistoryBtn"><i class="bi bi-trash me-1"></i>Clear History</button>
+  </div>
+</div>
+<div class="filter-pills mb-3" id="histTabs">
+  <button class="filter-pill active" data-type="all">All Activity</button>
+  <button class="filter-pill" data-type="chat">Chat Conversations</button>
+  <button class="filter-pill" data-type="ai_action">AI Actions</button>
+  <button class="filter-pill" data-type="study">Study Activity</button>
+</div>
+<div class="panel" id="historyListPanel"></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/history.js') }}"></script>{% endblock %}

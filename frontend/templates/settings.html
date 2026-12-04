@@ -1,0 +1,18 @@
+{% extends "base_app.html" %}
+{% block styles %}<link href="{{ url_for('static', filename='css/settings.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Settings</h1><p>Manage your account, AI preferences, and workspace configuration.</p></div>
+<div class="settings-shell">
+  <nav class="settings-nav" id="settingsNav">
+    <button class="s-nav-btn active" data-sec="profile"><i class="bi bi-person me-2"></i>Profile Settings</button>
+    <button class="s-nav-btn" data-sec="security"><i class="bi bi-shield-lock me-2"></i>Account Security</button>
+    <button class="s-nav-btn" data-sec="appearance"><i class="bi bi-palette me-2"></i>Appearance</button>
+    <button class="s-nav-btn" data-sec="ai"><i class="bi bi-stars me-2"></i>AI Preferences</button>
+    <button class="s-nav-btn" data-sec="knowledge"><i class="bi bi-folder2-open me-2"></i>Knowledge Preferences</button>
+    <button class="s-nav-btn" data-sec="privacy"><i class="bi bi-database-lock me-2"></i>Data &amp; Privacy</button>
+    <button class="s-nav-btn" data-sec="about"><i class="bi bi-info-circle me-2"></i>About</button>
+  </nav>
+  <div class="settings-content" id="settingsPanel"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/settings.js') }}"></script>{% endblock %}

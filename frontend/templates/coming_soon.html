@@ -1,0 +1,10 @@
+{% extends "base_app.html" %}
+{% block content %}
+<section class="page-head"><h1>{{ page_title }}</h1><p>{{ desc }}</p></section>
+<div class="panel"><div class="empty-state">
+  <i class="bi bi-hammer"></i>
+  <h3>Coming in {{ phase }}</h3>
+  <p>This page's layout is ready. Its real functionality is built in {{ phase }} of the roadmap.</p>
+  <a href="/dashboard" class="btn btn-brand">Back to Dashboard</a>
+</div></div>
+{% endblock %}

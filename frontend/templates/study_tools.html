@@ -1,0 +1,16 @@
+{% extends "base_app.html" %}
+{% block styles %}<link href="{{ url_for('static', filename='css/study_tools.css', v='20261204d') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Study Tools</h1><p>Review flashcards, take quizzes, and revisit items you flagged.</p></div>
+<div class="filter-pills study-tabs mb-4" id="studyTabs">
+  <button class="filter-pill active" data-tab="flashcards">Flashcards</button>
+  <button class="filter-pill" data-tab="quizzes">Quizzes</button>
+  <button class="filter-pill" data-tab="revision">Revision Area</button>
+  <button class="filter-pill" data-tab="resources">Saved Resources</button>
+</div>
+<div id="studyMainView"></div>
+<div class="modal fade" id="studyPlayerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content kh-modal"><div class="modal-header"><h5 class="modal-title" id="playerTitle">Study</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="playerBody"></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/study_tools.js', v='20261204f') }}"></script>{% endblock %}

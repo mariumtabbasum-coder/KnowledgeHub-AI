@@ -1,0 +1,51 @@
+{% extends "base_app.html" %}
+{% block styles %}<link href="{{ url_for('static', filename='css/chat.css', v='20261204c') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="chat-shell">
+  <aside class="chat-sidebar" id="chatSidebar">
+    <button class="btn btn-brand w-100 mb-2" id="newChatBtn"><i class="bi bi-plus-lg me-1"></i>New Chat</button>
+    <div class="chat-search-wrap"><i class="bi bi-search"></i><input type="text" id="chatSearchInput" class="form-control form-control-sm" placeholder="Search conversations…"></div>
+    <div class="chat-list" id="chatList"></div>
+  </aside>
+  <section class="chat-main">
+    <div class="chat-topbar">
+      <div class="d-flex align-items-center gap-2">
+        <button class="icon-btn d-lg-none" id="toggleChatListBtn"><i class="bi bi-layout-sidebar"></i></button>
+        <div><strong id="activeChatTitle">Knowledge Chat</strong><small class="d-block text-muted" id="chatModeDescription">Grounded answers from your processed documents</small></div>
+      </div>
+      <div class="mode-pills" id="chatModes">
+        <button class="mode-pill active" data-mode="knowledge">Knowledge Mode</button>
+        <button class="mode-pill" data-mode="general">General Mode</button>
+        <button class="mode-pill" data-mode="research">Research Mode</button>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-welcome">
+        <span class="pill mb-2"><i class="bi bi-stars"></i> Intelligent Knowledge Assistant</span>
+        <h2>Ask your Knowledge.</h2>
+        <p>Select processed documents from your library or ask questions across your personal notes.</p>
+        <div class="prompt-grid">
+          <button type="button" class="prompt-card" data-prompt="Explain JavaScript Promises from my notes.">Explain JavaScript Promises from my notes.</button>
+          <button type="button" class="prompt-card" data-prompt="What have I learned about RAG?">What have I learned about RAG?</button>
+          <button type="button" class="prompt-card" data-prompt="Summarize my uploaded documents.">Summarize my uploaded documents.</button>
+          <button type="button" class="prompt-card" data-prompt="Find information about embeddings.">Find information about embeddings.</button>
+        </div>
+      </div>
+    </div>
+    <form class="chat-composer" id="chatForm">
+      <div class="composer-context"><button type="button" class="context-btn" id="selectDocsBtn"><i class="bi bi-paperclip me-1"></i>Select Knowledge Sources</button><div class="selected-docs-strip" id="selectedDocsStrip"></div></div>
+      <div class="composer-row"><textarea id="chatInput" rows="2" placeholder="Ask a question about your documents or notes…"></textarea><button type="submit" class="btn btn-brand send-btn"><i class="bi bi-send-fill"></i></button></div>
+    </form>
+  </section>
+</div>
+<div class="modal fade" id="docSelectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content kh-modal">
+      <div class="modal-header"><h5 class="modal-title">Attach Processed Documents</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="docChecklist"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-brand btn-sm" data-bs-dismiss="modal">Done</button></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/chat.js', v='20261204e') }}"></script>{% endblock %}

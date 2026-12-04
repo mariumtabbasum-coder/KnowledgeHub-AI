@@ -1,0 +1,30 @@
+{% extends "base_app.html" %}
+{% block styles %}<link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Welcome back!</h1>
+  <p>Your knowledge workspace is ready.</p>
+</section>
+<section class="stat-grid" id="statGrid">
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-file-earmark-text"></i></div><div><span class="stat-label">Total Documents</span><strong class="stat-value skeleton" id="statDocs">&nbsp;</strong></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-journal-text"></i></div><div><span class="stat-label">Total Notes</span><strong class="stat-value skeleton" id="statNotes">&nbsp;</strong></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-collection"></i></div><div><span class="stat-label">Total Collections</span><strong class="stat-value skeleton" id="statCols">&nbsp;</strong></div></div>
+  <div class="stat-card"><div class="stat-icon"><i class="bi bi-chat-dots"></i></div><div><span class="stat-label">Total AI Conversations</span><strong class="stat-value skeleton" id="statChats">&nbsp;</strong></div></div>
+</section>
+<section class="block">
+  <h2 class="block-title">Quick Actions</h2>
+  <div class="quick-grid">
+    <a class="quick-card" href="/library?action=upload"><i class="bi bi-cloud-arrow-up"></i><span>Upload Document</span></a>
+    <a class="quick-card" href="/notes?action=new"><i class="bi bi-plus-square"></i><span>Create Note</span></a>
+    <a class="quick-card" href="/chat"><i class="bi bi-stars"></i><span>Ask Knowledge AI</span></a>
+    <a class="quick-card accent" href="/actions?tool=summary"><i class="bi bi-lightning-charge"></i><span>Generate Summary</span></a>
+  </div>
+</section>
+<section class="dash-cols">
+  <div class="panel"><div class="panel-head"><h2>Recently Uploaded Documents</h2><a href="/library">View all</a></div><div id="recentDocs" class="panel-body"></div></div>
+  <div class="panel"><div class="panel-head"><h2>Recent Notes</h2><a href="/notes">View all</a></div><div id="recentNotes" class="panel-body"></div></div>
+  <div class="panel"><div class="panel-head"><h2>Recent Conversations</h2><a href="/chat">View all</a></div><div id="recentChats" class="panel-body"></div></div>
+  <div class="panel"><div class="panel-head"><h2>Recent Activity</h2><a href="/history">View all</a></div><div id="recentActivity" class="panel-body"></div></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

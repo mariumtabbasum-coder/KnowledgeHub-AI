@@ -1,0 +1,50 @@
+{% extends "base_app.html" %}
+{% block styles %}<link href="{{ url_for('static', filename='css/notes.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="notes-header">
+  <div><h1>My Notes</h1><p>Capture and organize your ideas.</p></div>
+  <div class="notes-header-actions">
+    <div class="notes-search"><i class="bi bi-search"></i><input type="text" id="notesSearch" class="form-control" placeholder="Search notes or tags…"></div>
+    <button class="btn btn-brand" id="createNoteBtn">Create New Note</button>
+  </div>
+</div>
+<div class="notes-toolbar">
+  <div class="d-flex gap-2 flex-wrap">
+    <select id="noteColFilter" class="form-select form-select-sm"></select>
+    <select id="noteTagFilter" class="form-select form-select-sm"></select>
+    <select id="noteSortSelect" class="form-select form-select-sm"><option value="updated">Recently edited</option><option value="created">Recently created</option></select>
+  </div>
+  <div class="view-toggle">
+    <button class="icon-btn active" id="notesGridBtn" title="Grid view"><i class="bi bi-grid"></i></button>
+    <button class="icon-btn" id="notesListBtn" title="List view"><i class="bi bi-list-ul"></i></button>
+  </div>
+</div>
+<div class="notes-workspace">
+  <div id="notesGrid" class="notes-grid"></div>
+  <aside class="note-editor-panel d-none" id="noteEditorPanel">
+    <div class="editor-head">
+      <span class="editor-status" id="editorSaveStatus">Ready</span>
+      <div class="d-flex gap-2">
+        <button class="icon-btn" id="pinNoteBtn" title="Pin/Unpin note"><i class="bi bi-pin-angle"></i></button>
+        <button class="icon-btn text-danger" id="deleteNoteBtn" title="Delete note"><i class="bi bi-trash"></i></button>
+        <button class="icon-btn" id="closeEditorBtn" title="Close editor"><i class="bi bi-x-lg"></i></button>
+      </div>
+    </div>
+    <input type="text" id="noteTitleInput" class="editor-title-input" placeholder="Note title…">
+    <div class="editor-meta-row">
+      <select id="noteColSelect" class="form-select form-select-sm"></select>
+      <input type="text" id="noteTagsInput" class="form-control form-control-sm" placeholder="Tags (comma separated)">
+    </div>
+    <div class="ai-assist-bar">
+      <span><i class="bi bi-stars me-1"></i>AI Assist:</span>
+      <button type="button" class="ai-chip" data-ai-note="improve">Improve Writing</button>
+      <button type="button" class="ai-chip" data-ai-note="summarize">Summarize Note</button>
+      <button type="button" class="ai-chip" data-ai-note="simplify">Simplify Explanation</button>
+      <button type="button" class="ai-chip" data-ai-note="keypoints">Generate Key Points</button>
+    </div>
+    <textarea id="noteBodyInput" class="editor-textarea" placeholder="Write your note…"></textarea>
+    <div class="editor-foot"><small class="text-muted" id="noteWordCount">0 words</small><button type="button" class="btn btn-brand btn-sm" id="saveNoteBtn"><i class="bi bi-check2 me-1"></i>Save Note</button></div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/notes.js') }}"></script>{% endblock %}

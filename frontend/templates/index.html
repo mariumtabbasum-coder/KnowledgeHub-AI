@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KnowledgeHub AI · Your Knowledge. Connected. Intelligent.</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/responsive.css') }}" rel="stylesheet">
+</head>
+<body class="land-body">
+  <header class="land-nav">
+    <a href="/" class="brand dark"><span class="brand-mark"><i class="bi bi-diagram-3"></i></span><span>KnowledgeHub <b>AI</b></span></a>
+    <nav class="land-links">
+      <a href="#features">Features</a><a href="#how">How it works</a><a href="#preview">Preview</a>
+    </nav>
+    <div class="land-cta">
+      <a href="/login" class="btn btn-ghost btn-sm">Login</a>
+      <a href="/login" class="btn btn-brand btn-sm">Register</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <span class="pill"><i class="bi bi-stars"></i> RAG-powered knowledge workspace</span>
+    <h1>Your Knowledge.<br><span class="grad">Connected. Intelligent.</span></h1>
+    <p>Upload documents, organize notes, chat with your knowledge base and generate summaries, quizzes and flashcards, all in one workspace.</p>
+    <div class="hero-btns">
+      <a href="/login" class="btn btn-brand btn-lg">Get Started</a>
+      <a href="/dashboard" class="btn btn-ghost btn-lg">View Dashboard</a>
+    </div>
+  </section>
+
+  <section id="features" class="land-sec">
+    <h2>Everything your knowledge needs</h2>
+    <div class="feat-grid">
+      <div class="feat"><i class="bi bi-folder2-open"></i><h3>Smart Library</h3><p>Upload PDF, TXT and DOCX files and organize them into collections.</p></div>
+      <div class="feat"><i class="bi bi-chat-dots"></i><h3>Knowledge Chat</h3><p>Ask questions and get grounded answers with source references.</p></div>
+      <div class="feat"><i class="bi bi-lightning-charge"></i><h3>AI Action Center</h3><p>Summaries, key concepts, study plans and quick notes in a click.</p></div>
+      <div class="feat"><i class="bi bi-mortarboard"></i><h3>Study Tools</h3><p>Interactive quizzes and flashcards from your own material.</p></div>
+      <div class="feat"><i class="bi bi-search"></i><h3>Semantic Search</h3><p>Find ideas by meaning, not just keywords.</p></div>
+      <div class="feat"><i class="bi bi-journal-text"></i><h3>Notes</h3><p>Write, pin, tag and improve notes with AI.</p></div>
+    </div>
+  </section>
+
+  <section id="how" class="land-sec alt">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div><b>1</b><h3>Upload</h3><p>Add your documents and notes.</p></div>
+      <div><b>2</b><h3>Process</h3><p>Text is extracted, chunked and embedded.</p></div>
+      <div><b>3</b><h3>Ask</h3><p>Chat or search in natural language.</p></div>
+      <div><b>4</b><h3>Learn</h3><p>Generate quizzes, flashcards and plans.</p></div>
+    </div>
+  </section>
+
+  <section id="preview" class="land-sec">
+    <h2>Product preview</h2>
+    <div class="prev-grid">
+      <div class="prev-card">
+        <h3><i class="bi bi-chat-dots"></i> Knowledge Chat</h3>
+        <div class="bubble user">Explain RAG from my documents.</div>
+        <div class="bubble ai">RAG retrieves relevant context and gives it to the model for a grounded answer.<small>Sources: RAG_Notes.pdf, p.4</small></div>
+      </div>
+      <div class="prev-card">
+        <h3><i class="bi bi-lightning-charge"></i> Action Center</h3>
+        <div class="chips"><span>Summary</span><span>Flashcards</span><span>Quiz</span><span>Study Plan</span><span>Key Concepts</span></div>
+        <p class="muted mt-3">Pick material, choose an action, get structured results.</p>
+      </div>
+      <div class="prev-card">
+        <h3><i class="bi bi-mortarboard"></i> Study Tools</h3>
+        <div class="flash">What is chunking?<small>Tap to flip</small></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="land-foot">
+    <span>© 2026 KnowledgeHub AI</span>
+    <span>Built with Flask, Gemini, MongoDB &amp; Pinecone</span>
+  </footer>
+</body>
+</html>

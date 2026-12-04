@@ -1,0 +1,61 @@
+{% extends "base_app.html" %}
+{% block styles %}<link href="{{ url_for('static', filename='css/library.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="lib-header">
+  <div><h1>My Library</h1><p>Manage and organize your knowledge documents.</p></div>
+  <div class="lib-header-actions">
+    <div class="lib-search-box"><i class="bi bi-search"></i><input type="text" id="libSearch" class="form-control" placeholder="Search documents…"></div>
+    <button class="btn btn-ghost" id="newColBtn">New Collection</button>
+    <button class="btn btn-brand" id="openUploadBtn">Upload Document</button>
+  </div>
+</div>
+<div class="dropzone" id="dropzone">
+  <input type="file" id="fileInput" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+  <i class="bi bi-cloud-arrow-up"></i>
+  <div><strong>Drag &amp; drop PDF, DOCX, or TXT files here</strong><span>or <button type="button" class="link-btn" id="browseFilesBtn">browse your computer</button> (multiple files supported · max 20 MB)</span></div>
+  <div class="upload-progress-wrap d-none" id="uploadProgressWrap"><div class="upload-progress-bar"><div id="uploadProgressBar"></div></div><small id="uploadProgressText">Uploading…</small></div>
+</div>
+<div class="lib-filter-bar">
+  <div class="filter-pills" id="typeFilters">
+    <button class="filter-pill active" data-filter="all">All Documents</button>
+    <button class="filter-pill" data-filter="PDF">PDFs</button>
+    <button class="filter-pill" data-filter="DOCX">Word Documents</button>
+    <button class="filter-pill" data-filter="TXT">Text Files</button>
+    <button class="filter-pill" data-filter="Processing">Processing</button>
+    <button class="filter-pill" data-filter="Failed">Failed</button>
+  </div>
+  <div class="lib-controls">
+    <select id="collectionFilter" class="form-select form-select-sm"></select>
+    <select id="sortSelect" class="form-select form-select-sm">
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="name">Name (A–Z)</option>
+      <option value="size">File size</option>
+    </select>
+    <div class="view-toggle">
+      <button class="icon-btn active" id="gridViewBtn" title="Grid view"><i class="bi bi-grid"></i></button>
+      <button class="icon-btn" id="listViewBtn" title="List view"><i class="bi bi-list-ul"></i></button>
+    </div>
+  </div>
+</div>
+<div id="docContainer" class="doc-grid"></div>
+<div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content kh-modal">
+      <div class="modal-header"><div><h5 class="modal-title" id="previewTitle">Document Preview</h5><small class="text-muted" id="previewMeta"></small></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body"><div class="extracted-label"><i class="bi bi-file-text me-1"></i>Extracted Text Preview (Indexed for Knowledge Chat)</div><pre class="extracted-box" id="previewText"></pre></div>
+      <div class="modal-footer"><a href="/chat" class="btn btn-brand btn-sm"><i class="bi bi-stars me-1"></i>Ask in Knowledge Chat</a><button type="button" class="btn btn-ghost btn-sm" data-bs-dismiss="modal">Close</button></div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="actionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content kh-modal">
+      <div class="modal-header"><h5 class="modal-title" id="actionModalTitle">Action</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="actionModalBody"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-ghost btn-sm" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-brand btn-sm" id="actionModalConfirm">Save</button></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/library.js') }}"></script>{% endblock %}
