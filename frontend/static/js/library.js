@@ -64,8 +64,11 @@
       const form = new FormData(); form.append('file', file);
       try {
         const response = await fetch('/api/documents', { method: 'POST', body: form });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Document extraction failed.');
+        const text = await response.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch (_) { /* Keep the server's plain-text error below. */ }
+        if (!response.ok) throw new Error(data.error || text || 'Document extraction failed.');
+        if (!data || typeof data !== 'object' || typeof data.content !== 'string') throw new Error('The server returned an invalid upload response.');
         state.documents.unshift({ id: data.id, name: data.name, type: data.type || type, size: formatBytes(file.size), sizeBytes: file.size, uploadedAt: KHStore.nowISO(), collection: defaultCol, status: 'Ready', serverStored: true, pages: type === 'PDF' ? Math.max(1, Math.ceil(file.size / 15000)) : 1, content: data.content.slice(0, 20000) });
         uploadedNames.push(data.name);
         KHStore.save(state); renderDocs();

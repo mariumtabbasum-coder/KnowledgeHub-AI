@@ -21,7 +21,6 @@ app = Flask(
     static_folder="frontend/static",
 )
 app.config.from_object(Config)
-Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 
@@ -44,33 +43,48 @@ def extract_document_text(filename, data):
 
 @app.post("/api/documents")
 def upload_document_api():
-    uploaded = request.files.get("file")
-    if not uploaded or not uploaded.filename:
-        return jsonify(error="Choose a document to upload."), 400
-    original_name = secure_filename(uploaded.filename)
-    extension = Path(original_name).suffix.lower()
-    if extension not in ALLOWED_EXTENSIONS:
-        return jsonify(error="Unsupported file type. Upload PDF, DOCX, or TXT."), 400
-    data = uploaded.read()
-    if not data:
-        return jsonify(error="The uploaded file is empty."), 400
-    if len(data) > 20 * 1024 * 1024:
-        return jsonify(error="File exceeds the 20 MB limit."), 413
-    document_id = uuid.uuid4().hex
-    stored_path = Path(app.config["UPLOAD_FOLDER"]) / f"{document_id}{extension}"
+    stored_path = None
+    extracted_path = None
     try:
+        upload_folder_setting = app.config.get("UPLOAD_FOLDER")
+        if not upload_folder_setting:
+            raise RuntimeError("UPLOAD_FOLDER is not configured.")
+        upload_folder = Path(upload_folder_setting)
+        upload_folder.mkdir(parents=True, exist_ok=True)
+
+        uploaded = request.files.get("file")
+        if not uploaded or not uploaded.filename:
+            return jsonify(error="Choose a document to upload."), 400
+        original_name = secure_filename(uploaded.filename)
+        extension = Path(original_name).suffix.lower()
+        if extension not in ALLOWED_EXTENSIONS:
+            return jsonify(error="Unsupported file type. Upload PDF, DOCX, or TXT."), 400
+        data = uploaded.read()
+        if not data:
+            return jsonify(error="The uploaded file is empty."), 400
+        if len(data) > 20 * 1024 * 1024:
+            return jsonify(error="File exceeds the 20 MB limit."), 413
+
+        document_id = uuid.uuid4().hex
+        stored_path = upload_folder / f"{document_id}{extension}"
+        extracted_path = upload_folder / f"{document_id}.extracted.txt"
         text = extract_document_text(original_name, data)
         stored_path.write_bytes(data)
-        (Path(app.config["UPLOAD_FOLDER"]) / f"{document_id}.extracted.txt").write_text(text, encoding="utf-8")
+        extracted_path.write_text(text, encoding="utf-8")
+        if not text:
+            stored_path.unlink(missing_ok=True)
+            extracted_path.unlink(missing_ok=True)
+            return jsonify(error="No readable text was found in this file."), 422
+        return jsonify(id=document_id, name=original_name, type={".pdf": "PDF", ".docx": "DOCX", ".txt": "TXT"}[extension], content=text)
     except Exception as exc:
-        stored_path.unlink(missing_ok=True)
-        (Path(app.config["UPLOAD_FOLDER"]) / f"{document_id}.extracted.txt").unlink(missing_ok=True)
-        return jsonify(error=f"Could not read this document: {exc}"), 422
-    if not text:
-        stored_path.unlink(missing_ok=True)
-        (Path(app.config["UPLOAD_FOLDER"]) / f"{document_id}.extracted.txt").unlink(missing_ok=True)
-        return jsonify(error="No readable text was found in this file."), 422
-    return jsonify(id=document_id, name=original_name, type={".pdf": "PDF", ".docx": "DOCX", ".txt": "TXT"}[extension], content=text)
+        for path in (stored_path, extracted_path):
+            if path is not None:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    app.logger.exception("Could not clean up failed upload file %s", path)
+        app.logger.exception("Document upload failed")
+        return jsonify(error=f"Could not process this document: {exc}"), 500
 
 
 @app.get("/api/documents/<document_id>/text")
