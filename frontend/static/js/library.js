@@ -63,7 +63,7 @@
       bar.style.width = `${Math.round((index / valid.length) * 100)}%`;
       const form = new FormData(); form.append('file', file);
       try {
-        const response = await fetch('/api/documents', { method: 'POST', body: form });
+        const response = await fetch('/api/documents/upload', { method: 'POST', body: form });
         const text = await response.text();
         let data = {};
         try { data = text ? JSON.parse(text) : {}; } catch (_) { /* Keep the server's plain-text error below. */ }
@@ -136,11 +136,37 @@
       if (!confirm(`Delete "${doc.name}"?`)) return;
       if (doc.serverStored) {
         const response = await fetch(`/api/documents/${encodeURIComponent(doc.id)}`, { method: 'DELETE' });
-        if (!response.ok) { const result = await response.json(); showToast(result.error || 'Could not delete document.', 'error'); return; }
+        const responseText = await response.text();
+        let result = {};
+        try { result = responseText ? JSON.parse(responseText) : {}; } catch (_) { /* Keep the plain-text server error. */ }
+        if (response.status === 404) {
+          st.documents = st.documents.filter(d => d.id !== doc.id);
+          KHStore.save(st); renderDocs();
+          showToast('This document was already missing from storage, so its stale library entry was removed.', 'info');
+          return;
+        }
+        if (!response.ok) { showToast(result.error || responseText || 'Could not delete document.', 'error'); return; }
       }
       st.documents = st.documents.filter(d => d.id !== doc.id); KHStore.save(st); renderDocs(); showToast('Deleted.', 'info');
     }
   });
   renderCollections(); renderDocs();
+  (async () => {
+    try {
+      const response = await fetch('/api/documents');
+      const responseText = await response.text();
+      let result = {};
+      try { result = responseText ? JSON.parse(responseText) : {}; } catch (_) { /* Report the server's response. */ }
+      if (!response.ok) throw new Error(result.error || responseText || 'Could not sync documents from persistent storage.');
+      const state = KHStore.load(), localById = new Map(state.documents.map(doc => [doc.id, doc]));
+      const serverDocuments = (result.documents || []).map(doc => {
+        const cached = localById.get(doc.id) || {};
+        localById.delete(doc.id);
+        return { ...cached, ...doc, serverStored: true, status: 'Ready', content: cached.content || '' };
+      });
+      state.documents = [...serverDocuments, ...state.documents.filter(doc => !doc.serverStored)];
+      KHStore.save(state); renderDocs();
+    } catch (error) { showToast(error.message, 'error'); }
+  })();
   if (new URLSearchParams(location.search).get('action') === 'upload') setTimeout(() => fileInput.click(), 200);
 })();

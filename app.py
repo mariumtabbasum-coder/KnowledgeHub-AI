@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+import psycopg
+from psycopg.rows import dict_row
 from docx import Document
 from flask import Flask, jsonify, render_template, request
 from pypdf import PdfReader
@@ -23,6 +25,37 @@ app = Flask(
 app.config.from_object(Config)
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
+
+
+def database_connection():
+    database_url = app.config.get("DATABASE_URL") or os.getenv("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError("DATABASE_URL is not configured. Set it to a persistent PostgreSQL database connection string.")
+    return psycopg.connect(database_url, row_factory=dict_row, connect_timeout=8)
+
+
+def ensure_document_table(connection):
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS documents (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            type TEXT NOT NULL,
+            file_data BYTEA NOT NULL,
+            extracted_text TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+
+def get_documents_by_ids(document_ids):
+    if not document_ids:
+        return []
+    with database_connection() as connection:
+        ensure_document_table(connection)
+        return connection.execute(
+            "SELECT id, name, type, extracted_text FROM documents WHERE id = ANY(%s)",
+            (document_ids,),
+        ).fetchall()
 
 
 def extract_document_text(filename, data):
@@ -41,17 +74,22 @@ def extract_document_text(filename, data):
     raise ValueError("Unsupported file type. Upload PDF, DOCX, or TXT.")
 
 
-@app.post("/api/documents")
-def upload_document_api():
-    stored_path = None
-    extracted_path = None
+@app.get("/api/documents")
+def list_documents_api():
     try:
-        upload_folder_setting = app.config.get("UPLOAD_FOLDER")
-        if not upload_folder_setting:
-            raise RuntimeError("UPLOAD_FOLDER is not configured.")
-        upload_folder = Path(upload_folder_setting)
-        upload_folder.mkdir(parents=True, exist_ok=True)
+        with database_connection() as connection:
+            ensure_document_table(connection)
+            rows = connection.execute("SELECT id, name, type, created_at FROM documents ORDER BY created_at DESC").fetchall()
+        return jsonify(documents=[{"id": row["id"], "name": row["name"], "type": row["type"], "uploadedAt": row["created_at"].isoformat()} for row in rows])
+    except Exception as exc:
+        app.logger.exception("Could not list documents")
+        return jsonify(error=str(exc)), 503
 
+
+@app.post("/api/documents")
+@app.post("/api/documents/upload")
+def upload_document_api():
+    try:
         uploaded = request.files.get("file")
         if not uploaded or not uploaded.filename:
             return jsonify(error="Choose a document to upload."), 400
@@ -66,56 +104,52 @@ def upload_document_api():
             return jsonify(error="File exceeds the 20 MB limit."), 413
 
         document_id = uuid.uuid4().hex
-        stored_path = upload_folder / f"{document_id}{extension}"
-        extracted_path = upload_folder / f"{document_id}.extracted.txt"
         text = extract_document_text(original_name, data)
-        stored_path.write_bytes(data)
-        extracted_path.write_text(text, encoding="utf-8")
         if not text:
-            stored_path.unlink(missing_ok=True)
-            extracted_path.unlink(missing_ok=True)
             return jsonify(error="No readable text was found in this file."), 422
-        return jsonify(id=document_id, name=original_name, type={".pdf": "PDF", ".docx": "DOCX", ".txt": "TXT"}[extension], content=text)
+        document_type = {".pdf": "PDF", ".docx": "DOCX", ".txt": "TXT"}[extension]
+        with database_connection() as connection:
+            ensure_document_table(connection)
+            connection.execute(
+                "INSERT INTO documents (id, name, type, file_data, extracted_text) VALUES (%s, %s, %s, %s, %s)",
+                (document_id, original_name, document_type, data, text),
+            )
+        return jsonify(id=document_id, name=original_name, type=document_type, content=text)
     except Exception as exc:
-        for path in (stored_path, extracted_path):
-            if path is not None:
-                try:
-                    path.unlink(missing_ok=True)
-                except OSError:
-                    app.logger.exception("Could not clean up failed upload file %s", path)
         app.logger.exception("Document upload failed")
-        return jsonify(error=f"Could not process this document: {exc}"), 500
+        return jsonify(error=f"Could not save this document: {exc}"), 503
 
 
 @app.get("/api/documents/<document_id>/text")
 def get_document_text(document_id):
     if not document_id.isalnum() or len(document_id) != 32:
         return jsonify(error="Document not found."), 404
-    folder = Path(app.config["UPLOAD_FOLDER"])
-    text_path = folder / f"{document_id}.extracted.txt"
-    if text_path.is_file():
-        return jsonify(content=text_path.read_text(encoding="utf-8"))
-    path = next((folder / f"{document_id}{ext}" for ext in ALLOWED_EXTENSIONS if (folder / f"{document_id}{ext}").is_file()), None)
-    if path is None:
-        return jsonify(error="Document not found."), 404
     try:
-        return jsonify(content=extract_document_text(path.name, path.read_bytes()))
+        with database_connection() as connection:
+            ensure_document_table(connection)
+            row = connection.execute("SELECT extracted_text FROM documents WHERE id = %s", (document_id,)).fetchone()
+        if row is None:
+            return jsonify(error="Document not found."), 404
+        if not row["extracted_text"].strip():
+            return jsonify(error="This document has no extracted text. Re-upload it to use it in Knowledge Chat."), 422
+        return jsonify(content=row["extracted_text"])
     except Exception as exc:
-        return jsonify(error=f"Could not read this document: {exc}"), 422
+        app.logger.exception("Could not retrieve document %s", document_id)
+        return jsonify(error=str(exc)), 503
 
 
 @app.delete("/api/documents/<document_id>")
 def delete_document_api(document_id):
     if not document_id.isalnum() or len(document_id) != 32:
         return jsonify(error="Document not found."), 404
-    folder = Path(app.config["UPLOAD_FOLDER"])
-    removed = False
-    for extension in (*ALLOWED_EXTENSIONS, ".extracted.txt"):
-        path = folder / f"{document_id}{extension}"
-        if path.is_file():
-            path.unlink()
-            removed = True
-    return (jsonify(deleted=True), 200) if removed else (jsonify(error="Document not found."), 404)
+    try:
+        with database_connection() as connection:
+            ensure_document_table(connection)
+            row = connection.execute("DELETE FROM documents WHERE id = %s RETURNING id", (document_id,)).fetchone()
+        return (jsonify(deleted=True, id=row["id"]), 200) if row else (jsonify(error="Document not found."), 404)
+    except Exception as exc:
+        app.logger.exception("Could not delete document %s", document_id)
+        return jsonify(error=str(exc)), 503
 
 
 @app.post("/api/search")
@@ -151,14 +185,19 @@ def smart_search_api():
 
     results = []
     if scope in {"all", "documents"}:
+        server_ids = [str(doc.get("id", "")) for doc in payload.get("documents", []) if isinstance(doc, dict) and len(str(doc.get("id", ""))) == 32]
+        try:
+            persisted_docs = {row["id"]: row["extracted_text"] for row in get_documents_by_ids(server_ids)}
+        except Exception as exc:
+            app.logger.exception("Could not load documents for search")
+            return jsonify(error=f"Could not search persistent documents: {exc}"), 503
         for doc in payload.get("documents", []):
             if not isinstance(doc, dict) or (collection != "all" and doc.get("collection") != collection) or (doc_type != "all" and doc.get("type") != doc_type):
                 continue
             content = str(doc.get("content", ""))
             document_id = str(doc.get("id", ""))
             if len(document_id) == 32 and document_id.isalnum():
-                index_path = Path(app.config["UPLOAD_FOLDER"]) / f"{document_id}.extracted.txt"
-                if index_path.is_file(): content = index_path.read_text(encoding="utf-8")
+                content = persisted_docs.get(document_id, "")
             elif content.startswith("Extracted text from "):
                 continue
             result = match_result(str(doc.get("name", "Document")), content, f"{doc.get('type', 'Text')} Document", doc.get("collection"), "/library")
@@ -246,11 +285,20 @@ def ai_chat_api():
     if mode == "knowledge":
         selected_ids = payload.get("selectedDocumentIds")
         if isinstance(selected_ids, list):
-            docs_by_id = {str(doc.get("id", "")): doc for doc in docs if isinstance(doc, dict)}
-            missing_ids = [str(source_id) for source_id in selected_ids if str(source_id) not in docs_by_id]
+            ids = [str(source_id) for source_id in selected_ids]
+            try:
+                persisted_docs = get_documents_by_ids(ids)
+            except Exception as exc:
+                app.logger.exception("Could not load Knowledge Chat documents")
+                return jsonify(error=f"Could not load selected documents from persistent storage: {exc}"), 503
+            docs_by_id = {
+                row["id"]: {"id": row["id"], "name": row["name"], "content": row["extracted_text"]}
+                for row in persisted_docs
+            }
+            missing_ids = [source_id for source_id in ids if source_id not in docs_by_id]
             if missing_ids:
-                return jsonify(error="A selected document was not included in the chat request. Please reselect it and try again."), 422
-            docs = [docs_by_id[str(source_id)] for source_id in selected_ids]
+                return jsonify(error="A selected document no longer exists in persistent storage. Remove it from My Library or re-upload it."), 404
+            docs = [docs_by_id[source_id] for source_id in ids]
         else:
             docs = [doc for doc in docs if isinstance(doc, dict)]
         empty_docs = [str(doc.get("name") or "Selected document") for doc in docs if not str(doc.get("content", "")).strip()]
