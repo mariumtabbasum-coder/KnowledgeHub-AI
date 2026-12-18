@@ -40,21 +40,11 @@
     const foundIds = new Set(docs.map(doc => doc.id));
     const missing = ids.filter(id => !foundIds.has(id));
     if (missing.length) throw new Error('A selected document is no longer in this browser’s library. Select it again or re-upload it.');
-    return Promise.all(docs.map(async doc => {
-      // Browser storage survives serverless invocations; the server upload folder may not.
-      let content = typeof doc.content === 'string' ? doc.content : '';
-      if (!content.trim() && doc.serverStored) {
-        try {
-          const response = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/text`);
-          const text = await response.text();
-          let result = {};
-          try { result = text ? JSON.parse(text) : {}; } catch (_) { /* Use the specific fallback error below. */ }
-          if (response.ok) content = typeof result.content === 'string' ? result.content : '';
-        } catch (_) { /* Report a source-specific error after the fallback attempt. */ }
-      }
+    return docs.map(doc => {
+      const content = doc.extractedText || doc.content || '';
       if (!content.trim()) throw new Error(`“${doc.name}” has no saved extracted text. Re-upload the document to use it in Knowledge Chat.`);
       return { id: doc.id, name: doc.name, content };
-    }));
+    });
   }
   function renderSelectedDocs() {
     const ready = KHStore.getReadyDocuments();

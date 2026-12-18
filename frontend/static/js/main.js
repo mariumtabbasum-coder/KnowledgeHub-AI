@@ -116,7 +116,7 @@ const KHStore = (function () {
   }
 
   function getReadyDocuments() {
-    return load().documents.filter(d => d.status === 'Ready' && !/^Extracted text from .+ ready for Knowledge Chat and Smart Search\.$/i.test(d.content || ''));
+    return load().documents.filter(d => d.status === 'Ready' && !/^Extracted text from .+ ready for Knowledge Chat and Smart Search\.$/i.test(d.extractedText || d.content || ''));
   }
 
   function clearAll() {

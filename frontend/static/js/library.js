@@ -32,7 +32,7 @@
     if (activeCollection !== 'all') list = list.filter(d => d.collection === activeCollection);
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      list = list.filter(d => d.name.toLowerCase().includes(q) || (d.content || '').toLowerCase().includes(q));
+      list = list.filter(d => d.name.toLowerCase().includes(q) || (d.extractedText || d.content || '').toLowerCase().includes(q));
     }
     list.sort((a, b) => sortBy === 'name' ? a.name.localeCompare(b.name) : sortBy === 'size' ? (b.sizeBytes || 0) - (a.sizeBytes || 0) : sortBy === 'oldest' ? new Date(a.uploadedAt) - new Date(b.uploadedAt) : new Date(b.uploadedAt) - new Date(a.uploadedAt));
     docContainer.className = viewMode === 'list' ? 'doc-grid list-mode' : 'doc-grid';
@@ -68,10 +68,14 @@
         let data = {};
         try { data = text ? JSON.parse(text) : {}; } catch (_) { /* Keep the server's plain-text error below. */ }
         if (!response.ok) throw new Error(data.error || text || 'Document extraction failed.');
-        if (!data || typeof data !== 'object' || typeof data.content !== 'string') throw new Error('The server returned an invalid upload response.');
-        state.documents.unshift({ id: data.id, name: data.name, type: data.type || type, size: formatBytes(file.size), sizeBytes: file.size, uploadedAt: KHStore.nowISO(), collection: defaultCol, status: 'Ready', serverStored: true, pages: type === 'PDF' ? Math.max(1, Math.ceil(file.size / 15000)) : 1, content: data.content.slice(0, 20000) });
+        if (!data || typeof data !== 'object' || typeof data.extractedText !== 'string' || !Array.isArray(data.chunks)) throw new Error('The server returned an invalid extraction response.');
+        state.documents.unshift({ ...data, size: formatBytes(data.size || file.size), sizeBytes: data.size || file.size, uploadedAt: data.createdAt || KHStore.nowISO(), collection: defaultCol, status: 'Ready', pages: type === 'PDF' ? Math.max(1, Math.ceil(file.size / 15000)) : 1 });
+        try { KHStore.save(state); renderDocs(); }
+        catch (_) {
+          state.documents.shift();
+          throw new Error('This document could not fit in browser localStorage. Remove older documents or use a smaller file, then try again.');
+        }
         uploadedNames.push(data.name);
-        KHStore.save(state); renderDocs();
       } catch (error) {
         showToast(`${file.name}: ${error.message}`, 'error');
       }
@@ -116,12 +120,7 @@
       document.getElementById('previewMeta').textContent = `${doc.type} · ${doc.size} · ${doc.collection} · ${doc.status}`;
       document.getElementById('previewText').textContent = 'Loading extracted text…';
       new bootstrap.Modal(document.getElementById('previewModal')).show();
-      if (doc.serverStored) {
-        try {
-          const response = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/text`), data = await response.json();
-          document.getElementById('previewText').textContent = response.ok ? data.content : (data.error || 'Could not load extracted text.');
-        } catch (error) { document.getElementById('previewText').textContent = error.message; }
-      } else document.getElementById('previewText').textContent = doc.content || '';
+      document.getElementById('previewText').textContent = doc.extractedText || doc.content || '';
     } else if (btn.dataset.docAct === 'rename') {
       document.getElementById('actionModalTitle').textContent = 'Rename Document';
       document.getElementById('actionModalBody').innerHTML = `<input type="text" id="modalInput" class="form-control" value="${escapeHtml(doc.name)}">`;
@@ -134,39 +133,9 @@
       actionModal.show();
     } else if (btn.dataset.docAct === 'delete') {
       if (!confirm(`Delete "${doc.name}"?`)) return;
-      if (doc.serverStored) {
-        const response = await fetch(`/api/documents/${encodeURIComponent(doc.id)}`, { method: 'DELETE' });
-        const responseText = await response.text();
-        let result = {};
-        try { result = responseText ? JSON.parse(responseText) : {}; } catch (_) { /* Keep the plain-text server error. */ }
-        if (response.status === 404) {
-          st.documents = st.documents.filter(d => d.id !== doc.id);
-          KHStore.save(st); renderDocs();
-          showToast('This document was already missing from storage, so its stale library entry was removed.', 'info');
-          return;
-        }
-        if (!response.ok) { showToast(result.error || responseText || 'Could not delete document.', 'error'); return; }
-      }
       st.documents = st.documents.filter(d => d.id !== doc.id); KHStore.save(st); renderDocs(); showToast('Deleted.', 'info');
     }
   });
   renderCollections(); renderDocs();
-  (async () => {
-    try {
-      const response = await fetch('/api/documents');
-      const responseText = await response.text();
-      let result = {};
-      try { result = responseText ? JSON.parse(responseText) : {}; } catch (_) { /* Report the server's response. */ }
-      if (!response.ok) throw new Error(result.error || responseText || 'Could not sync documents from persistent storage.');
-      const state = KHStore.load(), localById = new Map(state.documents.map(doc => [doc.id, doc]));
-      const serverDocuments = (result.documents || []).map(doc => {
-        const cached = localById.get(doc.id) || {};
-        localById.delete(doc.id);
-        return { ...cached, ...doc, serverStored: true, status: 'Ready', content: cached.content || '' };
-      });
-      state.documents = [...serverDocuments, ...state.documents.filter(doc => !doc.serverStored)];
-      KHStore.save(state); renderDocs();
-    } catch (error) { showToast(error.message, 'error'); }
-  })();
   if (new URLSearchParams(location.search).get('action') === 'upload') setTimeout(() => fileInput.click(), 200);
 })();

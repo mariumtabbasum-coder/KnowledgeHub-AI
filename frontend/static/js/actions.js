@@ -67,7 +67,7 @@
   async function runTool(key) {
     const state = KHStore.load(), sourceValue = document.getElementById('toolSource').value, custom = document.getElementById('toolCustomText').value.trim();
     let title = custom || 'Knowledge Topic', text = custom;
-    if (sourceValue.startsWith('doc:')) { const doc = state.documents.find(item => item.id === sourceValue.slice(4)); if (doc) { title = doc.name; if (doc.serverStored) { const response = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/text`), data = await response.json(); if (!response.ok) throw new Error(data.error || `Could not load ${doc.name}.`); text = data.content; } else text = doc.content || ''; text += custom ? `\n\nADDITIONAL INSTRUCTIONS:\n${custom}` : ''; } }
+    if (sourceValue.startsWith('doc:')) { const doc = state.documents.find(item => item.id === sourceValue.slice(4)); if (doc) { title = doc.name; text = doc.extractedText || doc.content || ''; text += custom ? `\n\nADDITIONAL INSTRUCTIONS:\n${custom}` : ''; } }
     else if (sourceValue.startsWith('note:')) { const note = state.notes.find(item => item.id === sourceValue.slice(5)); if (note) { title = note.title || 'Untitled Note'; text = (note.body || '') + (custom ? `\n\nADDITIONAL INSTRUCTIONS:\n${custom}` : ''); } }
     if (!text) return showToast('Select a source or enter topic text.', 'error');
     const button = document.getElementById('runToolBtn'); button.disabled = true; outputBox.textContent = 'Generating with Gemini…';

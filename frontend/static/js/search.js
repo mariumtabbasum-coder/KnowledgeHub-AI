@@ -19,7 +19,9 @@
     KHStore.logActivity('search', `Searched: "${query}"`, scope, '/search');
     resultsArea.innerHTML = '<div class="small text-muted py-3">Searching documents and notes…</div>';
     try {
-      const searchDocuments = state.documents.filter(doc => doc.serverStored || !/^Extracted text from .+ ready for Knowledge Chat and Smart Search\.$/i.test(doc.content || '')).map(doc => doc.serverStored ? { id: doc.id, name: doc.name, type: doc.type, collection: doc.collection } : doc);
+      const searchDocuments = state.documents
+        .filter(doc => !/^Extracted text from .+ ready for Knowledge Chat and Smart Search\.$/i.test(doc.extractedText || doc.content || ''))
+        .map(doc => ({ id: doc.id, name: doc.name, type: doc.type, collection: doc.collection, extractedText: doc.extractedText || doc.content || '' }));
       const response = await fetch('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, scope, collection: colSelect.value, doc_type: document.getElementById('searchDocTypeSelect').value, documents: searchDocuments, notes: state.notes, collections: state.collections }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Search request failed.');
