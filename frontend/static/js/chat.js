@@ -37,13 +37,23 @@
   async function selectedSources(ids = selectedDocIds) {
     const ready = KHStore.getReadyDocuments();
     const docs = ids.length ? ready.filter(doc => ids.includes(doc.id)) : ready;
+    const foundIds = new Set(docs.map(doc => doc.id));
+    const missing = ids.filter(id => !foundIds.has(id));
+    if (missing.length) throw new Error('A selected document is no longer in this browser’s library. Select it again or re-upload it.');
     return Promise.all(docs.map(async doc => {
-      if (doc.serverStored) {
-        const response = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/text`), result = await response.json();
-        if (!response.ok) throw new Error(result.error || `Could not load ${doc.name}.`);
-        return { id: doc.id, name: doc.name, content: result.content };
+      // Browser storage survives serverless invocations; the server upload folder may not.
+      let content = typeof doc.content === 'string' ? doc.content : '';
+      if (!content.trim() && doc.serverStored) {
+        try {
+          const response = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/text`);
+          const text = await response.text();
+          let result = {};
+          try { result = text ? JSON.parse(text) : {}; } catch (_) { /* Use the specific fallback error below. */ }
+          if (response.ok) content = typeof result.content === 'string' ? result.content : '';
+        } catch (_) { /* Report a source-specific error after the fallback attempt. */ }
       }
-      return { id: doc.id, name: doc.name, content: doc.content || '' };
+      if (!content.trim()) throw new Error(`“${doc.name}” has no saved extracted text. Re-upload the document to use it in Knowledge Chat.`);
+      return { id: doc.id, name: doc.name, content };
     }));
   }
   function renderSelectedDocs() {
@@ -71,7 +81,7 @@
   }
   async function replyFor(prompt, mode, docs, history) {
     const notes = KHStore.load().notes.map(note => ({ id: `note:${note.id}`, name: `Note: ${note.title || 'Untitled Note'}`, content: note.body || '' }));
-    const response = await fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, mode, documents: docs, notes, history }) });
+    const response = await fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, mode, documents: docs, selectedDocumentIds: docs.map(doc => doc.id), notes, history }) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'AI request failed.');
     return result;

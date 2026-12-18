@@ -239,13 +239,26 @@ def ai_chat_api():
     mode = payload.get("mode", "knowledge")
     docs = payload.get("documents", [])
     notes = payload.get("notes", [])
+    docs = docs if isinstance(docs, list) else []
+    notes = notes if isinstance(notes, list) else []
     if not question:
         return jsonify(error="Enter a question."), 400
-    docs = [d for d in docs if isinstance(d, dict) and str(d.get("content", "")).strip()]
     if mode == "knowledge":
+        selected_ids = payload.get("selectedDocumentIds")
+        if isinstance(selected_ids, list):
+            docs_by_id = {str(doc.get("id", "")): doc for doc in docs if isinstance(doc, dict)}
+            missing_ids = [str(source_id) for source_id in selected_ids if str(source_id) not in docs_by_id]
+            if missing_ids:
+                return jsonify(error="A selected document was not included in the chat request. Please reselect it and try again."), 422
+            docs = [docs_by_id[str(source_id)] for source_id in selected_ids]
+        else:
+            docs = [doc for doc in docs if isinstance(doc, dict)]
+        empty_docs = [str(doc.get("name") or "Selected document") for doc in docs if not str(doc.get("content", "")).strip()]
+        if empty_docs:
+            return jsonify(error=f"No extracted text is available for {', '.join(empty_docs)}. Re-upload the document and try again."), 422
         notes = [note for note in notes if isinstance(note, dict) and str(note.get("content", "")).strip()]
         if not docs and not notes:
-            return jsonify(answer="This information is not found in your selected documents.", sources=[])
+            return jsonify(error="Knowledge Mode needs at least one selected document with extracted text or one non-empty personal note."), 422
         sources = [{"id": str(d.get("id", "")), "name": str(d.get("name", "Source")), "content": str(d.get("content", ""))[:50000]} for d in docs]
         sources.extend({"id": str(note.get("id", "")), "name": str(note.get("name", "Note")), "content": str(note.get("content", ""))[:30000]} for note in notes)
         schema = {"type": "object", "properties": {"found": {"type": "boolean"}, "answer": {"type": "string"}, "citations": {"type": "array", "items": {"type": "object", "properties": {"source_id": {"type": "string"}, "quote": {"type": "string"}}, "required": ["source_id", "quote"]}}}, "required": ["found", "answer", "citations"]}
@@ -269,6 +282,7 @@ def ai_chat_api():
         return jsonify(answer=str(result.get("answer", "")), sources=[s["name"] for s in sources if s["id"] in cited])
     if mode not in {"general", "research"}:
         return jsonify(error="Unknown chat mode."), 400
+    docs = [doc for doc in docs if isinstance(doc, dict) and str(doc.get("content", "")).strip()]
     history = payload.get("history", [])[-12:]
     history_text = "\n".join(f"{str(m.get('role', 'user')).upper()}: {str(m.get('text', ''))[:4000]}" for m in history if isinstance(m, dict))
     if mode == "research":
